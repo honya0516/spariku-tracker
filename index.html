@@ -302,7 +302,7 @@ input, select {
               <th class="py-2.5 px-2">スコア</th>
               <th class="py-2.5 px-2">レア</th>
               <th class="py-2.5 px-2">スキル名 / 種類</th>
-              <th class="py-2.5 px-2">条件 (一致/操作/残T)</th>
+              <th class="py-2.5 px-2">条件 (一致/操作)</th>
               <th class="py-2.5 px-2">キャラ / ステージ</th>
               <th class="py-2.5 px-2 text-right">削除</th>
             </tr>
@@ -545,7 +545,7 @@ labels: ['S1', 'S', 'A', 'B,C'],          datasets: [{ data: pieCounts, backgrou
             <div class="text-white font-medium">${escapeHtml(r.skillName)}</div>
             <div class="text-[11px] text-slate-400">${escapeHtml(r.skillType)}</div>
           </td>
-          <td class="py-2.5 px-2 text-slate-300 whitespace-nowrap">${escapeHtml(r.styleMatch)} / ${escapeHtml(r.playMode)} / 残${escapeHtml(r.turnsLeft)}T</td>
+          <td class="py-2.5 px-2 text-slate-300 whitespace-nowrap">${escapeHtml(r.styleMatch)} / ${escapeHtml(r.playMode)} </td>
           <td class="py-2.5 px-2">
             <div class="text-slate-200">${escapeHtml(r.character || '-')}</div>
             <div class="text-[11px] text-slate-400">${escapeHtml(r.stage || '-')}</div>
