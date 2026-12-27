@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>スパリク スキルドロップ記録＆分析トラッカー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 45%, #090d16 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(251, 191, 36, 0.18);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #fde68a 0%, #f59e0b 55%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #0f172a;
+      font-weight: 700;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-gold:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+    }
+    .rarity-ssr { background: linear-gradient(90deg, #f59e0b, #ec4899, #8b5cf6); color: #fff; }
+    .rarity-sr { background: #3b82f6; color: #fff; }
+    .rarity-r { background: #10b981; color: #fff; }
+    .rarity-n { background: #64748b; color: #fff; }
+    /* ===== 白背景（ライトモード）への変更 ===== */
+body {
+  background: #f8fafc !important; /* ほんのりグレーがかった見やすい白 */
+  color: #1e293b !important;      /* 文字を濃いグレーに */
+}
+
+/* 「CSV出力」ボタンを白背景に合わせて見やすくする */
+#exportCsvBtn {
+  background-color: #f1f5f9 !important;
+  color: #1e293b !important;
+  border: 1px solid #334155 !important;
+}
+#exportCsvBtn:hover {
+  background-color: #334155 !important;
+}
+/* 入力欄やグラフを囲むカード */
+.glass-card {
+  background: #ffffff !important;
+  border: 1px solid #334155 !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* タイトルや見出し、白文字になっていた箇所を濃くする */
+.text-white,
+.text-slate-200,
+.text-slate-300 {
+  color: #1e293b !important;
+}
+
+.text-slate-400 {
+  color: #64748b !important;
+}
+
+/* タイトルのゴールド文字を白背景で映える色にする */
+.text-amber-200 {
+  color: #b45309 !important;
+}
+
+/* 入力フォーム（スコア・スキル名など）の枠と背景 */
+input, select {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #334155 !important;
+}
+
+/* テーブルの区切り線 */
+.divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #334155 !important;
+}
+
+/* ===== スマホ対応の調整 ===== */
+@media (max-width: 640px) {
+  body {
+    padding: 12px !important; /* 画面の端の余白をスッキリさせる */
+  }
+  .glass-card {
+    padding: 16px !important; /* カード内の余白を少し詰めて広く使う */
+  }
+  /* 入力欄をスマホでタップしたときに画面が勝手にズームするのを防ぐ */
+  input, select {
+    font-size: 16px !important;
+  }
+  /* 記録履歴のテーブルを横スクロールできるようにする */
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+  </style>
+</head>
+<body class="pb-16">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-8">
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-300 text-xs font-medium mb-2">
+          <span>✦</span> ディズニー スパークリンク・スターズ 検証ツール
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight">
+          <span class="gold-gradient">スパリク スキルドロップ記録</span>
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">スコア帯や条件ごとのスキル排出傾向をローカル保存＆可視化</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="exportCsvBtn" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm font-medium transition">
+          CSV出力
+        </button>
+        <button id="clearSampleBtn" class="px-4 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 text-sm font-medium transition">
+          全データ消去
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="glass-card rounded-2xl p-5">
+        <div class="text-xs text-slate-400 mb-1">総記録数</div>
+        <div id="statTotal" class="text-3xl font-black text-white">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-5">
+        <div class="text-xs text-slate-400 mb-1">平均スコア</div>
+        <div id="statAvgScore" class="text-3xl font-black text-amber-300">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-5">
+        <div class="text-xs text-slate-400 mb-1">最高スコア</div>
+        <div id="statMaxScore" class="text-3xl font-black text-sky-300">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-5">
+        <div class="text-xs text-slate-400 mb-1">Lv.4排出率</div>
+        <div id="statSsrRate" class="text-3xl font-black text-pink-300">0%</div>
+      </div>
+    </section>
+
+    <!-- Main Grid: Form + Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
+      <!-- Input Form -->
+      <section class="lg:col-span-5 glass-card rounded-2xl p-6">
+        <h2 class="text-lg font-bold text-amber-200 mb-4 flex items-center gap-2">
+          <span>📝</span> 新規ドロップ記録
+        </h2>
+        <form id="recordForm" class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">スコア *</label>
+              <input type="number" id="score" required min="0" placeholder="例: 28500"
+                class="w-full rounded-lg bg-slate-900/80 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">順位</label>
+              <select id="clearRank" class="w-full rounded-lg bg-slate-900/80 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                <option value="S">1</option>
+                <option value="A">2</option>
+                <option value="B">3</option>
+                <option value="C">4</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">ステージ名</label>
+              <input type="text" id="stage" placeholder="例: 1-5 / イベント"
+                class="w-full rounded-lg bg-slate-900/80 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">使用キャラ / 編成</label>
+              <input type="text" id="character" placeholder="例: ランカ(はじまりのキャンバス)"
+                class="w-full rounded-lg bg-slate-900/80 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">検証条件</label>
+              <select id="styleMatch" class="w-full rounded-lg bg-slate-900/80 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                <option value="一致">同じ条件</option>
+                <option value="不一致">違う条件</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">操作</label>
+              <select id="playMode" class="w-full rounded-lg bg-slate-900/80 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                <option value="手動">手動</option>
+                <option value="オート">オート</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">ドロップしたスキル名 *</label>
+            <input type="text" id="skillName" required list="skillSuggestions" placeholder="例: 真剣な眼差し"
+              class="w-full rounded-lg bg-slate-900/80 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+            <datalist id="skillSuggestions"></datalist>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">レアリティ *</label>
+              <select id="rarity" class="w-full rounded-lg bg-slate-900/80 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                <option value="SSR">S1</option>
+                <option value="SR">S</option>
+                <option value="R">A</option>
+                <option value="N">B,C</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">スキル種類</label>
+              <select id="skillType" class="w-full rounded-lg bg-slate-900/80 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                <option value="メインコネクト">スコア</option>
+                <option value="サブメモリー">抽選&使用回数+1</option>
+                <option value="スナップ">使用回数+1</option>
+                <option value="その他">その他</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">メモ</label>
+            <input type="text" id="memo" placeholder="気づいたこと（2位とのスコア差など）"
+              class="w-full rounded-lg bg-slate-900/80 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl btn-gold text-sm tracking-wide">
+            ＋ 記録を追加する
+          </button>
+        </form>
+      </section>
+
+      <!-- Charts -->
+      <section class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div class="glass-card rounded-2xl p-5 sm:col-span-2">
+          <h3 class="text-sm font-bold text-slate-200 mb-3">スコア帯別のレアリティ排出率 (%)</h3>
+          <div class="h-56 relative">
+            <canvas id="scoreBandChart"></canvas>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-5 sm:col-span-2">
+          <h3 class="text-sm font-bold text-slate-200 mb-3">全体のレアリティ内訳</h3>
+          <div class="h-48 relative flex items-center justify-center">
+            <canvas id="rarityPieChart"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Skill Ranking -->
+    <section class="glass-card rounded-2xl p-6 mb-8">
+      <h2 class="text-base font-bold text-amber-200 mb-3">🏆 ドロップ回数ランキング (TOP 8)</h2>
+      <div id="skillRanking" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm"></div>
+    </section>
+
+    <!-- History Table -->
+    <section class="glass-card rounded-2xl p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <h2 class="text-base font-bold text-amber-200">📋 記録履歴一覧</h2>
+        <div class="flex flex-wrap gap-2">
+          <input type="text" id="searchInput" placeholder="スキル・キャラ検索..."
+            class="rounded-lg bg-slate-900/80 border border-slate-700 px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400">
+          <select id="filterRarity" class="rounded-lg bg-slate-900/80 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+            <option value="">全レアリティ</option>
+            <option value="SSR">S1</option>
+            <option value="SR">S</option>
+            <option value="R">A</option>
+            <option value="N">B,C</option>
+          </select>
+          <select id="sortBy" class="rounded-lg bg-slate-900/80 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+            <option value="dateDesc">新しい順</option>
+            <option value="scoreDesc">スコア高い順</option>
+            <option value="scoreAsc">スコア低い順</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-slate-700 text-slate-400">
+              <th class="py-2.5 px-2">日時</th>
+              <th class="py-2.5 px-2">スコア</th>
+              <th class="py-2.5 px-2">ランク</th>
+              <th class="py-2.5 px-2">レア</th>
+              <th class="py-2.5 px-2">スキル名 / 種類</th>
+              <th class="py-2.5 px-2">条件 (一致/操作/残T)</th>
+              <th class="py-2.5 px-2">キャラ / ステージ</th>
+              <th class="py-2.5 px-2 text-right">削除</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody" class="divide-y divide-slate-800/80"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'spariku_drop_records_v1';
+
+    const SAMPLE_DATA = [
+      { id: 1, date: '2026-12-20 21:10', score: 31200, clearRank: 'S', stage: 'イベントEX', character: 'ミッキー', turnsLeft: 5, styleMatch: '一致', playMode: '手動', skillName: '真剣な眼差し', rarity: 'A', skillType: 'スコア', memo: 'フィーバー3回' },
+      { id: 2, date: '2026-12-21 12:30', score: 26800, clearRank: 'A', stage: '3-4', character: 'ドナルド', turnsLeft: 3, styleMatch: '一致', playMode: '手動', skillName: 'ドリームブースト', rarity: 'SR', skillType: 'サブメモリー', memo: '' },
+      { id: 3, date: '2026-12-21 19:45', score: 18500, clearRank: 'B', stage: '2-2', character: 'グーフィー', turnsLeft: 1, styleMatch: '不一致', playMode: 'オート', skillName: 'スマイルアップ', rarity: 'R', skillType: 'スナップ', memo: '周回' },
+      { id: 4, date: '2026-12-22 08:15', score: 33400, clearRank: 'S', stage: 'イベントEX', character: 'ミッキー', turnsLeft: 6, styleMatch: '一致', playMode: '手動', skillName: 'スマイルアップ', rarity: 'R', skillType: 'スナップ', memo: '高スコアなのに渋い' },
+      { id: 5, date: '2026-12-22 22:00', score: 22400, clearRank: 'A', stage: '3-4', character: 'ミニー', turnsLeft: 2, styleMatch: '一致', playMode: 'オート', skillName: 'リズムチェーン', rarity: 'SR', skillType: 'メインコネクト', memo: '' },
+      { id: 6, date: '2026-12-23 14:20', score: 14200, clearRank: 'C', stage: '1-5', character: 'チップ', turnsLeft: 0, styleMatch: '不一致', playMode: 'オート', skillName: 'ミニパズル強化', rarity: 'N', skillType: 'その他', memo: '' },
+      { id: 7, date: '2026-12-23 20:50', score: 29500, clearRank: 'S', stage: '3-5', character: 'ミッキー', turnsLeft: 4, styleMatch: '一致', playMode: '手動', skillName: 'グランドフィナーレ', rarity: 'SSR', skillType: 'メインコネクト', memo: 'スタイル一致' },
+      { id: 8, date: '2026-12-24 10:05', score: 24100, clearRank: 'A', stage: '3-4', character: 'ミニー', turnsLeft: 2, styleMatch: '不一致', playMode: '手動', skillName: 'ドリームブースト', rarity: 'SR', skillType: 'サブメモリー', memo: '' }
+    ];
+
+    let records = [];
+    let scoreBandChart, rarityPieChart, conditionChart;
+
+    function loadRecords() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          records = JSON.parse(saved);
+        } catch {
+          records = [...SAMPLE_DATA];
+        }
+      } else {
+        records = [...SAMPLE_DATA];
+        saveRecords();
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function formatNow() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function getScoreBand(score) {
+      const s = Number(score) || 0;
+if (s < 20000) return '〜19,999';
+  if (s < 40000) return '20,000〜39,999';
+  if (s < 60000) return '40,000〜59,999';
+  if (s < 80000) return '60,000〜79,999';
+  if (s < 100000) return '80,000〜99,999';
+  return '100,000〜';    }
+
+    function rarityBadgeClass(r) {
+      if (r === 'SSR') return 'rarity-ssr';
+      if (r === 'SR') return 'rarity-sr';
+      if (r === 'R') return 'rarity-r';
+      return 'rarity-n';
+    }
+
+    function updateSuggestions() {
+      const names = [...new Set(records.map(r => r.skillName).filter(Boolean))];
+      const dl = document.getElementById('skillSuggestions');
+      dl.innerHTML = names.map(n => `<option value="${escapeHtml(n)}">`).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function renderStats() {
+      const total = records.length;
+      const avg = total ? Math.round(records.reduce((a, b) => a + Number(b.score), 0) / total) : 0;
+      const max = total ? Math.max(...records.map(r => Number(r.score))) : 0;
+      const ssr = records.filter(r => r.rarity === 'SSR').length;
+      const ssrRate = total ? ((ssr / total) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('statTotal').textContent = total.toLocaleString();
+      document.getElementById('statAvgScore').textContent = avg.toLocaleString();
+      document.getElementById('statMaxScore').textContent = max.toLocaleString();
+      document.getElementById('statSsrRate').textContent = `${ssrRate}%`;
+    }
+
+    function renderCharts() {
+      Chart.defaults.color = '#334155';       // 文字（凡例・目盛り）を濃いグレーに
+Chart.defaults.borderColor = '#334155'; // グラフの枠線や補助線を程よいグレーに
+      // 1. Score Band Chart
+      const bands = ['〜19,999',
+  '20,000〜39,999',
+  '40,000〜59,999',
+  '60,000〜79,999',
+  '80,000〜99,999',
+  '100,000〜'];
+      const rarities = ['SSR', 'SR', 'R', 'N'];
+      const colors = { SSR: '#ec4899', SR: '#3b82f6', R: '#10b981', N: '#64748b' };
+      
+
+      const datasets = rarities.map(rar => ({
+        label: { SSR: 'S1', SR: 'S', R: 'A', N: 'B,C' }[rar] || rar,
+        backgroundColor: colors[rar],
+        data: bands.map(band => {
+          const inBand = records.filter(r => getScoreBand(r.score) === band);
+          if (!inBand.length) return 0;
+          return Number(((inBand.filter(r => r.rarity === rar).length / inBand.length) * 100).toFixed(1));
+        })
+      }));
+
+      if (scoreBandChart) scoreBandChart.destroy();
+      scoreBandChart = new Chart(document.getElementById('scoreBandChart'), {
+        type: 'bar',
+        data: { labels: bands, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, ticks: { color: '#334155' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: { stacked: true, max: 100, ticks: { color: '#334155', callback: v => v + '%' }, grid: { color: 'rgba(148,163,184,0.1)' } }
+          },
+          plugins: { legend: { labels: { color: '#334155' } } }
+        }
+      });
+
+      // 2. Rarity Pie Chart
+      const pieCounts = rarities.map(rar => records.filter(r => r.rarity === rar).length);
+      if (rarityPieChart) rarityPieChart.destroy();
+      rarityPieChart = new Chart(document.getElementById('rarityPieChart'), {
+        type: 'doughnut',
+        data: {
+
+// 変更後（S1 / S / A / B,C にしたい場合）
+labels: ['S1', 'S', 'A', 'B,C'],          datasets: [{ data: pieCounts, backgroundColor: rarities.map(r => colors[r]), borderWidth: 0 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: '#334155' } } }
+        }
+      });
+
+      // 3. Condition Chart (手動 vs オート / 一致 vs 不一致)
+      const calcHighRate = arr => {
+        if (!arr.length) return 0;
+        const high = arr.filter(r => r.rarity === 'SSR' || r.rarity === 'SR').length;
+        return Number(((high / arr.length) * 100).toFixed(1));
+      };
+      const condLabels = ['手動', 'オート', '一致', '不一致'];
+      const condData = [
+        calcHighRate(records.filter(r => r.playMode === '手動')),
+        calcHighRate(records.filter(r => r.playMode === 'オート')),
+        calcHighRate(records.filter(r => r.styleMatch === '一致')),
+        calcHighRate(records.filter(r => r.styleMatch === '不一致'))
+      ];
+
+      if (conditionChart) conditionChart.destroy();
+      conditionChart = new Chart(document.getElementById('conditionChart'), {
+        type: 'bar',
+        data: {
+          labels: condLabels,
+          datasets: [{
+            label: 'SSR+SR率 (%)',
+            data: condData,
+            backgroundColor: ['#f59e0b', '#64748b', '#a855f7', '#475569'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: '#334155' }, grid: { display: false } },
+            y: { max: 100, ticks: { color: '#334155', callback: v => v + '%' }, grid: { color: 'rgba(148,163,184,0.1)' } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function renderRanking() {
+      const counts = {};
+      records.forEach(r => {
+        const key = r.skillName;
+        counts[key] = (counts[key] || 0) + 1;
+      });
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const container = document.getElementById('skillRanking');
+      if (!sorted.length) {
+        container.innerHTML = '<div class="text-slate-400 col-span-full">データがありません</div>';
+        return;
+      }
+      container.innerHTML = sorted.map(([name, cnt], idx) => `
+        <div class="bg-slate-900/70 border border-slate-700/80 rounded-xl px-3 py-2.5 flex items-center justify-between">
+          <div class="truncate pr-2">
+            <span class="text-amber-400 font-bold mr-1">${idx + 1}.</span>
+            <span class="text-slate-100">${escapeHtml(name)}</span>
+          </div>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 font-bold">${cnt}回</span>
+        </div>
+      `).join('');
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const fr = document.getElementById('filterRarity').value;
+      const sortBy = document.getElementById('sortBy').value;
+
+      let list = records.filter(r => {
+        if (fr && r.rarity !== fr) return false;
+        if (q) {
+          const hay = `${r.skillName} ${r.character} ${r.stage} ${r.memo}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (sortBy === 'scoreDesc') list.sort((a, b) => b.score - a.score);
+      else if (sortBy === 'scoreAsc') list.sort((a, b) => a.score - b.score);
+      else list.sort((a, b) => b.id - a.id);
+
+      const tbody = document.getElementById('historyBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-500">一致する記録がありません</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(r => `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="py-2.5 px-2 text-slate-400 whitespace-nowrap">${escapeHtml(r.date)}</td>
+          <td class="py-2.5 px-2 font-bold text-amber-300 whitespace-nowrap">${Number(r.score).toLocaleString()}</td>
+          <td class="py-2.5 px-2 font-bold text-white">${escapeHtml(r.clearRank)}</td>
+          <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded text-xs font-bold${({ SSR: 'S1', SR: 'S', R: 'A', N: 'B,C' })[r.rarity] || escapeHtml(r.rarity)}</span></td>
+          <td class="py-2.5 px-2">
+            <div class="text-white font-medium">${escapeHtml(r.skillName)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(r.skillType)}</div>
+          </td>
+          <td class="py-2.5 px-2 text-slate-300 whitespace-nowrap">${escapeHtml(r.styleMatch)} / ${escapeHtml(r.playMode)} / 残${escapeHtml(r.turnsLeft)}T</td>
+          <td class="py-2.5 px-2">
+            <div class="text-slate-200">${escapeHtml(r.character || '-')}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(r.stage || '-')}</div>
+          </td>
+          <td class="py-2.5 px-2 text-right">
+            <button onclick="deleteRecord(${r.id})" class="text-rose-400 hover:text-rose-300 text-xs px-2 py-1 rounded hover:bg-rose-500/10">削除</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      updateSuggestions();
+      renderStats();
+      renderCharts();
+      renderRanking();
+      renderTable();
+    }
+
+    window.deleteRecord = function(id) {
+      records = records.filter(r => r.id !== id);
+      saveRecords();
+      renderAll();
+    };
+
+document.getElementById('recordForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const getVal = id => document.getElementById(id)?.value ?? '';
+
+  const rec = {
+    id: Date.now(),
+    date: formatNow(),
+    score: Number(getVal('score') || 0),
+    clearRank: getVal('clearRank'),
+    stage: getVal('stage').trim(),
+    character: getVal('character').trim(),
+    turnsLeft: Number(getVal('turnsLeft') || 0),
+    styleMatch: getVal('styleMatch'),
+    playMode: getVal('playMode'),
+    skillName: getVal('skillName').trim(),
+    rarity: getVal('rarity'),
+    skillType: getVal('skillType'),
+    memo: getVal('memo').trim()
+  };
+
+  records.push(rec);
+  saveRecords();
+  e.target.reset();
+  if (document.getElementById('turnsLeft')) {
+    document.getElementById('turnsLeft').value = 3;
+  }
+  renderAll();
+});
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+    document.getElementById('filterRarity').addEventListener('change', renderTable);
+    document.getElementById('sortBy').addEventListener('change', renderTable);
+
+    document.getElementById('clearSampleBtn').addEventListener('click', () => {
+      if (confirm('保存されているすべての記録を削除しますか？')) {
+        records = [];
+        saveRecords();
+        renderAll();
+      }
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const header = ['日時','スコア','クリアランク','ステージ','使用キャラ','残りターン','スタイル一致','操作','スキル名','レアリティ','スキル種類','メモ'];
+      const rows = records.map(r => [
+        r.date, r.score, r.clearRank, r.stage, r.character, r.turnsLeft, r.styleMatch, r.playMode, r.skillName, r.rarity, r.skillType, r.memo
+      ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'spariku_drop_records.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    loadRecords();
+    renderAll();
+  </script>
+</body>
+</html>
