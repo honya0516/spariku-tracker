@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>スパリク スキルドロップ記録＆分析トラッカー</title>
+  <title>非公式スパリク スキルドロップ記録＆分析トラッカー</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -116,11 +116,11 @@ input, select {
     <!-- Header -->
     <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
       <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-300 text-xs font-medium mb-2">
-          <span>✦</span> ディズニー スパークリンク・スターズ 検証ツール
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-800 text-xs font-medium mb-2">
+          <span>✦</span> 非公式ディズニー スパークリンク・スターズ 検証ツール
         </div>
         <h1 class="text-2xl sm:text-3xl font-black tracking-tight">
-          <span class="gold-gradient">スパリク スキルドロップ記録</span>
+          <span class="text-slate-800">スパリク スキルドロップ記録</span>
         </h1>
         <p class="text-slate-400 text-sm mt-1">スコア帯や条件ごとのスキル排出傾向をローカル保存＆可視化</p>
       </div>
@@ -159,7 +159,7 @@ input, select {
       <!-- Input Form -->
       <section class="lg:col-span-5 glass-card rounded-2xl p-6">
         <h2 class="text-lg font-bold text-amber-200 mb-4 flex items-center gap-2">
-          <span>📝</span> 新規ドロップ記録
+          新規ドロップ記録
         </h2>
         <form id="recordForm" class="space-y-4">
           <div class="grid grid-cols-2 gap-3">
@@ -268,14 +268,14 @@ input, select {
 
     <!-- Skill Ranking -->
     <section class="glass-card rounded-2xl p-6 mb-8">
-      <h2 class="text-base font-bold text-amber-200 mb-3">🏆 ドロップ回数ランキング (TOP 8)</h2>
+      <h2 class="text-base font-bold text-amber-200 mb-3"> ドロップ回数ランキング (TOP 8)</h2>
       <div id="skillRanking" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm"></div>
     </section>
 
     <!-- History Table -->
     <section class="glass-card rounded-2xl p-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-        <h2 class="text-base font-bold text-amber-200">📋 記録履歴一覧</h2>
+        <h2 class="text-base font-bold text-amber-200"> 記録履歴一覧</h2>
         <div class="flex flex-wrap gap-2">
           <input type="text" id="searchInput" placeholder="スキル・キャラ検索..."
             class="rounded-lg bg-slate-900/80 border border-slate-700 px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400">
