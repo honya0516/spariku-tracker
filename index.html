@@ -300,7 +300,6 @@ input, select {
             <tr class="border-b border-slate-700 text-slate-400">
               <th class="py-2.5 px-2">日時</th>
               <th class="py-2.5 px-2">スコア</th>
-              <th class="py-2.5 px-2">ランク</th>
               <th class="py-2.5 px-2">レア</th>
               <th class="py-2.5 px-2">スキル名 / 種類</th>
               <th class="py-2.5 px-2">条件 (一致/操作/残T)</th>
@@ -538,10 +537,9 @@ labels: ['S1', 'S', 'A', 'B,C'],          datasets: [{ data: pieCounts, backgrou
       }
 
       tbody.innerHTML = list.map(r => `
-        <tr class="hover:bg-slate-800/40 transition">
+        <tr class="hover:bg-slate-50 transition">
           <td class="py-2.5 px-2 text-slate-400 whitespace-nowrap">${escapeHtml(r.date)}</td>
           <td class="py-2.5 px-2 font-bold text-amber-300 whitespace-nowrap">${Number(r.score).toLocaleString()}</td>
-          <td class="py-2.5 px-2 font-bold text-white">${escapeHtml(r.clearRank)}</td>
           <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded text-xs font-bold${({ SSR: 'S1', SR: 'S', R: 'A', N: 'B,C' })[r.rarity] || escapeHtml(r.rarity)}</span></td>
           <td class="py-2.5 px-2">
             <div class="text-white font-medium">${escapeHtml(r.skillName)}</div>
